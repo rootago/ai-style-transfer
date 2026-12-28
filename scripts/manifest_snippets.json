@@ -1,0 +1,567 @@
+{
+  "code1": {
+    "sources": [
+      {
+        "file": "models/__init__.py",
+        "lines": [
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93
+        ],
+        "sha256": "1b97a6363643da6b426b67dc15a1c74a01cb323156083f72abb052d4fa760066"
+      }
+    ],
+    "comments": [
+      "cVAE 和 cGAN 取 r=t=0",
+      "每图两时刻、四个频率",
+      "正弦与余弦各占八列",
+      "两种画风各占一列",
+      "18 维映射到 128 维",
+      "六通道重排为 24 通道",
+      "跳连保留 32×64×64",
+      "跳连保留 64×32×32",
+      "中间层为 96×16×16"
+    ],
+    "lines": [
+      "def forward(self, z, content, style, r, t):",
+      "    tr = torch.stack((t, r), dim=1)[:, :, None] * self.frequencies",
+      "    condition = torch.cat((tr.sin().flatten(1), tr.cos().flatten(1),",
+      "                           F.one_hot(style, 2).to(z.dtype)), dim=1)",
+      "    condition = self.condition(condition)",
+      "    h = F.pixel_unshuffle(torch.cat((z, content), dim=1), 2)",
+      "    skip1 = self.encoder1(self.stem(h), condition)",
+      "    skip2 = self.encoder2(self.down1(skip1), condition)",
+      "    h = self.middle(self.down2(skip2), condition)"
+    ]
+  },
+  "codeorder": {
+    "sources": [
+      {
+        "file": "train_trackA.py",
+        "lines": [
+          82,
+          83,
+          84,
+          85
+        ],
+        "sha256": "fb7f2440c019e0a066a964db3d467d6276786755e1ce980fe547a321fe8073e1"
+      }
+    ],
+    "comments": [
+      "同组模型共用种子",
+      "控制权重初始化",
+      "选择生成器和训练目标",
+      "批序固定"
+    ],
+    "lines": [
+      "seed = cfg[\"seed\"]",
+      "torch.manual_seed(seed)",
+      "model = build_stylizer(name, **cfg[\"model\"]).to(device)",
+      "batch_generator = torch.Generator().manual_seed(seed + SPLIT_SEEDS[\"train\"])"
+    ]
+  },
+  "code2": {
+    "sources": [
+      {
+        "file": "train_trackA.py",
+        "lines": [
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78
+        ],
+        "sha256": "fb7f2440c019e0a066a964db3d467d6276786755e1ce980fe547a321fe8073e1"
+      }
+    ],
+    "comments": [
+      "清掉上批判别器梯度",
+      "同一张图用两次",
+      "两类图共用判别器",
+      "真图标签为 1",
+      "断开生成器，标签为 0",
+      "真假两项等权",
+      "仅向判别器反传",
+      "裁剪判别器梯度",
+      "范数上限 10，记录原值",
+      "先更新判别器",
+      "固定权重，保留输入梯度",
+      "非饱和项，标签 1",
+      "逐像素配对误差",
+      "对抗项加 30 倍 L1",
+      "监测判别器梯度",
+      "记录对抗项",
+      "两项单独记入日志"
+    ],
+    "lines": [
+      "optimizer_d.zero_grad(set_to_none=True)",
+      "output = model.one_step(torch.randn_like(target), content, style)",
+      "discriminator = model.discriminator",
+      "real = discriminator(target, content, style)",
+      "fake = discriminator(output.detach(), content, style)",
+      "loss_d = 0.5 * (F.softplus(-real).mean() + F.softplus(fake).mean())",
+      "loss_d.backward()",
+      "grad_d = torch.nn.utils.clip_grad_norm_(discriminator.parameters(), 10, error_if_nonfinite=True)",
+      "optimizer_d.step()",
+      "discriminator.requires_grad_(False)",
+      "adversarial = F.softplus(-discriminator(output, content, style)).mean()",
+      "mae = (output - target).abs().mean()",
+      "return adversarial + 30 * mae, {\"discriminator_loss\": loss_d.detach(),",
+      "                                \"discriminator_grad_norm\": grad_d,",
+      "                                \"generator_adversarial\": adversarial.detach(), \"l1\": mae.detach()}"
+    ]
+  },
+  "code3": {
+    "sources": [
+      {
+        "file": "models/__init__.py",
+        "lines": [
+          169,
+          170,
+          171,
+          172
+        ],
+        "sha256": "1b97a6363643da6b426b67dc15a1c74a01cb323156083f72abb052d4fa760066"
+      },
+      {
+        "file": "models/__init__.py",
+        "lines": [
+          212,
+          213,
+          214,
+          216,
+          217,
+          218,
+          219
+        ],
+        "sha256": "1b97a6363643da6b426b67dc15a1c74a01cb323156083f72abb052d4fa760066"
+      }
+    ],
+    "comments": [
+      "同一骨干预测图像或速度",
+      "图像预测分支",
+      "下限 0.05，防除零",
+      "速度预测直接返回",
+      "区间内抽取起点",
+      "严格小于 t",
+      "按设定比例抽对角样本",
+      "令对角项的时间差为零",
+      "固定照片与画风",
+      "沿 (v, 0, 1) 求全导数",
+      "修正瞬时速度，目标不反传",
+      "回归平均速度",
+      "记录实际对角比例"
+    ],
+    "lines": [
+      "output = self.generator(z, content, style, r, t)",
+      "if self.prediction == \"x\":",
+      "    return (z - output) / plane(t.clamp_min(MIN_FLOW_TIME))",
+      "return output",
+      "r = torch.minimum(torch.rand_like(t) * t, torch.nextafter(t, torch.zeros_like(t)))",
+      "diagonal = torch.rand_like(t) < self.diagonal_fraction",
+      "r = torch.where(diagonal, t, r)",
+      "field = self.field(content, style)",
+      "output, tangent = derivative(field, z, r, t, v)",
+      "target_u = (v - plane(t - r) * tangent).detach()",
+      "return F.mse_loss(output, target_u), {\"diagonal_fraction\": diagonal.float().mean()}"
+    ]
+  },
+  "code4": {
+    "sources": [
+      {
+        "file": "models/normalizing_flow.py",
+        "lines": [
+          23,
+          24,
+          25,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ],
+        "sha256": "1198ea3266491f2ac511a14138f3cd3f678f421ee552cb8638e4b8bd346ac0bf"
+      }
+    ],
+    "comments": [
+      "按通道等分",
+      "相邻层轮换两半",
+      "保留部分决定仿射参数",
+      "预测平移量与对数尺度",
+      "对数尺度限于正负 1.25",
+      "采样时求逆",
+      "先减平移，再除尺度",
+      "逆变换的对数行列式反号",
+      "训练时编码",
+      "先缩放，再平移",
+      "恢复通道顺序",
+      "逐图累加对数尺度"
+    ],
+    "lines": [
+      "first, second = value.chunk(2, dim=1)",
+      "kept, changed = (second, first) if self.swap else (first, second)",
+      "shift, raw_scale = self.conditioner(torch.cat((kept, condition), dim=1)).chunk(2, dim=1)",
+      "log_scale = 1.25 * (raw_scale / 1.25).tanh()",
+      "if inverse:",
+      "    changed = (changed - shift) * (-log_scale).exp()",
+      "    log_scale = -log_scale",
+      "else:",
+      "    changed = changed * log_scale.exp() + shift",
+      "output = torch.cat((changed, kept) if self.swap else (kept, changed), dim=1)",
+      "return output, log_scale.flatten(1).sum(dim=1)"
+    ]
+  },
+  "code5": {
+    "sources": [
+      {
+        "file": "run_trackB_pretrained.py",
+        "lines": [
+          149,
+          150,
+          151,
+          152,
+          153,
+          154,
+          155,
+          156
+        ],
+        "sha256": "fe2aa42920d555604c87303037219caa87ad36c0e2d9416653314e40f153c762"
+      }
+    ],
+    "comments": [
+      "用系数 alpha 控制画风",
+      "内容图取后验众数",
+      "参考画也不随机采样",
+      "仅统计高、宽两个维度",
+      "防止常数通道除零",
+      "参考通道的标准差",
+      "换成参考画的均值和尺度",
+      "在潜空间插值后解码"
+    ],
+    "lines": [
+      "def latent_adain(vae, content, reference, alpha):",
+      "    source = vae.encode(content).latent_dist.mode()",
+      "    style = vae.encode(reference).latent_dist.mode()",
+      "    dims = (-2, -1)",
+      "    a = source.std(dims, keepdim=True, unbiased=False).clamp_min(1e-5)",
+      "    b = style.std(dims, keepdim=True, unbiased=False)",
+      "    aligned = (source - source.mean(dims, keepdim=True)) * b / a + style.mean(dims, keepdim=True)",
+      "    return vae.decode(torch.lerp(source, aligned, alpha)).sample"
+    ]
+  },
+  "code6": {
+    "sources": [
+      {
+        "file": "metrics.py",
+        "lines": [
+          206,
+          208,
+          209,
+          210,
+          211,
+          212,
+          213,
+          214,
+          215
+        ],
+        "sha256": "8c3057f8a4f511b26d32dad84f6a1e6633efc8871f483f12950288f049be190a"
+      }
+    ],
+    "comments": [
+      "按批次逐图计算",
+      "不足两个状态没有线段",
+      "缺失值不计为零",
+      "首尾状态用于计算弦长",
+      "按采样顺序保留中间点",
+      "按图计算每段长度",
+      "逐段求欧氏距离再相加",
+      "直接计算首尾距离",
+      "防止除零和舍入越界",
+      "无效直度返回空值",
+      "剔除静止轨迹"
+    ],
+    "lines": [
+      "def trajectory_straightness(states):",
+      "    if len(states) < 2:",
+      "        return [None] * (len(states[0]) if len(states) else 1)",
+      "    first, *middle, last = states",
+      "    points = [first, *middle, last]",
+      "    path = sum((b.float() - a.float()).flatten(1).norm(dim=1) for a, b in zip(points, points[1:]))",
+      "    chord = (last.float() - first.float()).flatten(1).norm(dim=1)",
+      "    scores = (chord / path.clamp_min(1e-12)).clamp(0, 1)",
+      "    return [v if valid else None for v, valid in zip(scores.tolist(), (path > 1e-12).tolist())]"
+    ]
+  },
+  "ext92": {
+    "sources": [
+      {
+        "file": "results/paper_ext/experiment_a.py",
+        "lines": [
+          66,
+          69,
+          70,
+          76,
+          77
+        ],
+        "sha256": "050b0ba4c0b8a16039a6d81b3cb7c26fa1609c3aa9a4d1477b93d1fe0dfc926f"
+      },
+      {
+        "file": "models/normalizing_flow.py",
+        "lines": [
+          129,
+          132,
+          134
+        ],
+        "sha256": "1198ea3266491f2ac511a14138f3cd3f678f421ee552cb8638e4b8bd346ac0bf"
+      },
+      {
+        "file": "models/normalizing_flow.py",
+        "lines": [
+          108,
+          109,
+          110
+        ],
+        "sha256": "1198ea3266491f2ac511a14138f3cd3f678f421ee552cb8638e4b8bd346ac0bf"
+      }
+    ],
+    "comments": [
+      "六档温度",
+      "温度分支中 n 即 T",
+      "T=0 时潜变量全为零",
+      "复用同一份高斯噪声",
+      "仅改变缩放倍数",
+      "一次完整逆变换",
+      "展平各尺度的潜变量",
+      "只在输出时裁剪",
+      "按照片与画风解码",
+      "求逆得到图像残差",
+      "加回原照片"
+    ],
+    "lines": [
+      "if k=='normalizing_flow':cfgs=[('T',t) for t in (0,.2,.4,.6,.8,1)]",
+      "def pred(c,s,e,a,n):",
+      " if a=='T':return m.sample(c,s,e*n,1)[0]",
+      " for a,n in cfgs:",
+      "  y=pred(c,s,e,a,n)",
+      "def sample(self, content, style, epsilon, nfe, return_states=False):",
+      "    image, _ = self.decode(epsilon.flatten(1), content, style)",
+      "    return image.clamp(-1, 1), []",
+      "def decode(self, latent, content, style):",
+      "    residual, logdet = self.generator.decode(latent, content, style)",
+      "    return residual + content, logdet"
+    ]
+  },
+  "ext93": {
+    "sources": [
+      {
+        "file": "results/paper_ext/experiment_a.py",
+        "lines": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59
+        ],
+        "sha256": "050b0ba4c0b8a16039a6d81b3cb7c26fa1609c3aa9a4d1477b93d1fe0dfc926f"
+      },
+      {
+        "file": "results/paper_ext/midpoint.py",
+        "lines": [
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ],
+        "sha256": "cbd93c1aece72e6782722486b86153856102c713bb302cf837a0a0e1ef27ea8f"
+      }
+    ],
+    "comments": [
+      "每段校正多用一次速度",
+      "起始时间为 0.8",
+      "奇数次预算末段只做预测",
+      "沿时间反向积分",
+      "起点速度",
+      "欧拉试算终点",
+      "两次调用时 t=0，低于 0.05",
+      "校正后再推进",
+      "三种方法共用起点",
+      "以下固定两次调用",
+      "批内共用时刻",
+      "两时刻相同，取瞬时速度",
+      "复用起点速度",
+      "试算半步后取中点速度",
+      "Heun 取 t=0"
+    ],
+    "lines": [
+      "steps=(n+1)//2 if heun else n",
+      "h=.8/steps",
+      "for i in range(steps):",
+      " t=.8-i*h",
+      " a=v(z,t)",
+      " y=z-h*a",
+      " if heun and count<n:y=z-h*.5*(a+v(y,max(0.,t-h)))",
+      " z=y",
+      "z=.2*c+.8*torch.randn(c.shape,generator=rng)",
+      "def v(y,t):",
+      " a=c.new_full((len(c),),t)",
+      " return model.velocity(y,c,s,a,a)",
+      "u=v(z,.8)",
+      "w=v(z-.4*u,.4)",
+      "outputs={'Euler':z-.4*(u+w),'Midpoint':z-.8*w,'Heun':z-.4*(u+v(z-.8*u,0.))}"
+    ]
+  },
+  "ext94a": {
+    "sources": [
+      {
+        "file": "results/paper_ext/experiment_a.py",
+        "lines": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37
+        ],
+        "sha256": "050b0ba4c0b8a16039a6d81b3cb7c26fa1609c3aa9a4d1477b93d1fe0dfc926f"
+      }
+    ],
+    "comments": [
+      "取 VGG19 第二组首层激活",
+      "后验重建与配对目标",
+      "逐图计算通道相关性",
+      "合并空间维度",
+      "按空间位置数归一化",
+      "特征和纹理两项误差",
+      "只截断日志梯度",
+      "在负 ELBO 上加两项损失"
+    ],
+    "lines": [
+      " return suite.vgg[:7](y)",
+      "f=feat(buf[0].tanh());g=feat(x)",
+      "def gram(z):",
+      " z=z.flatten(2)",
+      " return z@z.transpose(1,2)/z.shape[-1]",
+      "l=F.mse_loss(f,g);r=F.mse_loss(gram(f),gram(g))",
+      "details.update(feature=l.detach(),gram=r.detach())",
+      "return value+.05*l+.02*r,details"
+    ]
+  },
+  "ext94b": {
+    "sources": [
+      {
+        "file": "results/paper_ext/experiment_b.py",
+        "lines": [
+          32,
+          33,
+          35,
+          36,
+          38,
+          39
+        ],
+        "sha256": "3270e4a6e363b0242874cbc838f10f425317194419d0c1045ce9a9b9fbe53a8a"
+      }
+    ],
+    "comments": [
+      "照片转为 RGB 张量",
+      "油画和版画各取一幅",
+      "四档插值系数",
+      "先在潜空间对齐",
+      "转浮点避免差值溢出",
+      "保留原色度，只换亮度"
+    ],
+    "lines": [
+      "x=rgb_tensor(src,dev)",
+      "for st,l in CLASSIC.items():",
+      " for alpha in [.25,.5,.75,1.]:",
+      "  y=generated_image(latent_adain(vae,x,r,alpha))",
+      "  a=np.asarray(src,float);b=np.asarray(y,float)",
+      "  z=a+((b-a)@np.array([.299,.587,.114]))[:,:,None]"
+    ]
+  },
+  "ext95": {
+    "sources": [
+      {
+        "file": "results/paper_ext/experiment_b.py",
+        "lines": [
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          63,
+          65,
+          66,
+          67,
+          68,
+          69,
+          71,
+          72
+        ],
+        "sha256": "3270e4a6e363b0242874cbc838f10f425317194419d0c1045ce9a9b9fbe53a8a"
+      }
+    ],
+    "comments": [
+      "按 RGB 顺序转灰度",
+      "低阈值 100，高阈值 200",
+      "无引导、全图和局部",
+      "全图保留所有边缘",
+      "仅局部需要遮罩",
+      "猫脸或亭顶的矩形范围",
+      "清零后只抄回框内",
+      "三通道",
+      "去噪前注入条件",
+      "读取当前潜变量和时间",
+      "按批次扩展边缘图",
+      "下采样块残差",
+      "中间块残差",
+      "传回去噪网络",
+      "无引导时跳过"
+    ],
+    "lines": [
+      "gray=cv2.cvtColor(np.asarray(src),cv2.COLOR_RGB2GRAY)",
+      "edges=cv2.Canny(gray,100,200)",
+      "for ctrl in ['base','full','local']:",
+      " edge=edges.copy()",
+      " if ctrl=='local':",
+      "  x1,y1,x2,y2=roi[key]",
+      "  edge[:]=0;edge[y1:y2,x1:x2]=edges[y1:y2,x1:x2]",
+      " hint=torch.tensor(edge,device=dev,dtype=torch.float16)[None,None].repeat(1,3,1,1)/255",
+      " def inject(net,args,kw):",
+      "  z,t=args[:2]",
+      "  down,mid=cn(z,t,encoder_hidden_states=kw['encoder_hidden_states'],controlnet_cond=hint.expand(len(z),-1,-1,-1),conditioning_scale=1.,return_dict=False)",
+      "  kw['down_block_additional_residuals']=down",
+      "  kw['mid_block_additional_residual']=mid",
+      "  return args,kw",
+      " if ctrl!='base': h=pipe.unet.register_forward_pre_hook(inject,with_kwargs=True)"
+    ]
+  }
+}

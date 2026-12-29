@@ -15,7 +15,8 @@ button:disabled{cursor:default}
 a:hover,button:hover:not(:disabled),summary:hover{opacity:.68}
 :focus-visible{outline:1px dashed currentColor;outline-offset:4px}
 svg,img{display:block;max-width:100%}
-.pixels img,img.pixels{image-rendering:pixelated}
+.curtain.pixels{border:1px solid var(--line);box-shadow:0 10px 28px rgba(20,20,19,.06)}
+.stage128{width:min(100%,420px);margin-inline:auto}
 .wrap{width:min(89.5%,1440px);margin-inline:auto}
 .columns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);align-items:start}
 header{position:sticky;top:0;z-index:20;background:rgba(244,241,234,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -85,8 +86,12 @@ aside>.tabs+.tabs,.two .tabs+.tabs{margin-top:9px}
 .note,figcaption,.inside p{font-size:14px;line-height:1.86}
 .note,.inside p,.plot p,.two p,.comp p{margin-top:16px}
 .plate+.note{margin:0}
-.comp>figure,.forensic>figure{grid-column:span 8}
-.comp>aside,.forensic>div{grid-column:9/-1;padding-left:4%}
+.comp{align-items:start}
+.comp>figure{grid-column:span 5;width:min(100%,440px);justify-self:start}
+.comp>aside{grid-column:6/-1;padding-left:4%;max-width:600px;width:100%;justify-self:end}
+.comp .refs{max-width:390px}
+.forensic>figure{grid-column:span 8}
+.forensic>div{grid-column:9/-1;padding-left:4%}
 .index{margin:22px 0 14px}
 .index>div,.scorelist>div{display:grid;align-items:center;grid-template-columns:1fr 68px 68px;font-size:15px;min-height:36px}
 .index>div:nth-child(1){color:var(--muted);font-size:13px;border-block:1px solid var(--line);margin-bottom:6px}
@@ -235,6 +240,7 @@ footer p{color:var(--muted);font:13px/1.8 var(--mono);margin-top:7px}
 dialog{width:min(86vw,78vh);max-height:94dvh;overflow:auto;outline:none}
 dialog::backdrop{background:rgba(20,20,19,.94)}
 dialog img{width:100%;height:auto;max-height:79dvh;object-fit:contain}
+dialog img.pixels{width:min(100%,420px);margin-inline:auto}
 dialog p{color:var(--paper);font:15px/2 var(--mono);padding-top:12px}
 dialog button{position:absolute;right:0;top:0;background:#141413;color:#f4f1ea;width:42px;height:42px;font:26px var(--mono)}
 @media(min-width:1100px){
@@ -246,8 +252,10 @@ dialog button{position:absolute;right:0;top:0;background:#141413;color:#f4f1ea;w
  .wrap{width:92%}
  .nav{font-size:13px}.brand{font-size:17px}
  nav,.links{gap:16px}
- .comp>figure,.forensic>figure{grid-column:span 7}
- .comp>aside,.forensic>div{grid-column:8/-1}
+ .forensic>figure{grid-column:span 7}
+ .forensic>div{grid-column:8/-1}
+ .comp>figure{grid-column:span 5;width:min(100%,420px)}
+ .comp>aside{grid-column:6/-1;padding-left:2%}
  .parameters aside{grid-column:span 5}.parameters figure{grid-column:6/-1}
  .two{gap:5%}.matrix{gap:7px;font-size:12px}
  .matrixBox,.plot>div:last-child{margin-left:0}
@@ -265,7 +273,8 @@ dialog button{position:absolute;right:0;top:0;background:#141413;color:#f4f1ea;w
  .byline,.byline span{font-size:12px}.subtitle{font-size:17px}.thesis{margin:18px 0 30px;font-size:14px}
  #findings{padding-top:14px}#findings b{font-size:20px}#findings a+a{padding-left:8px}
  .comp>figure,.forensic>figure,.parameters figure{grid-column:span 6}
- .comp>aside,.forensic>div,.parameters aside{grid-column:span 6;padding-left:0;margin-right:0}
+ .comp>figure{width:min(100%,400px);justify-self:start}
+ .comp>aside,.forensic>div,.parameters aside{grid-column:span 6;padding-left:0;margin-right:0;max-width:none}
  .plot>div:first-child,.plot>div:last-child{grid-column:span 6}
  .matrix{grid-template-columns:4em repeat(var(--cols),1fr);gap:6px;font-size:11px}
  .matrix [data-key=gs]{white-space:normal}
@@ -276,6 +285,7 @@ dialog button{position:absolute;right:0;top:0;background:#141413;color:#f4f1ea;w
  .wrap{width:min(90%,600px)}
  .cover,.columns,.two,.ratio{display:flex;flex-direction:column;gap:30px}
  .columns>*,.two>*,.ratio>*{width:100%}
+ .comp>figure,.stage128{width:min(100%,380px);margin-inline:auto}
  .intro{padding:0}
  .cover{padding-top:38px}
  h1{font-size:clamp(54px,12.2vw,77px);margin-block:.42em .25em}

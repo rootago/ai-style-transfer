@@ -192,7 +192,7 @@ function gallery(){
 
 function glow(){
  let T=[1,.8,.6,.4,.2,0],rows=T.map(n=>dual('normalizing_flow','T',n)),x=rows[S.temp],s=sample('normalizing_flow','T',T[S.temp],S.ts),p=D.aPhotos.find(o=>o.photo_id==='city_twilight'&&o.style===S.ts)
- return `<h3>把采样温度降到零，夜景更像目标画吗？</h3><div class="two"><div>${curtain('temp',p.orig,s.img,'原图','T = '+T[S.temp],true)}
+ return `<h3>把采样温度降到零，夜景更像目标画吗？</h3><div class="two"><div class="stage128">${curtain('temp',p.orig,s.img,'原图','T = '+T[S.temp],true)}
  <p class="note">RealNVP / 夜景样例。当前图的目标 SSIM 为 ${fmt(s.ssim)}。</p></div>
  <div>${tabs('ts',ab)}${range('采样温度 T','temp',T)}${stats([['目标 SSIM',fmt(x.ssim)],['边缘 SSIM',fmt(x.edge_ssim)],['Gram 距离',fmt(x.gram_style_distance,2)]])}
  <p class="note">双画风测试均值 / 三次独立训练。点选曲线切换温度。</p>
@@ -204,7 +204,7 @@ function glow(){
 function ode(){
  let n=S.nfe,s=S.os,m=S.solver,src=(k,t)=>k==='Midpoint'?D.midpoint.images[s+t]:sample('flow_matching',k,t,s).img,
  val=(k,t)=>t===2?D.paper.midpoint_mean[k]:k==='Midpoint'?D.midpoint.twenty:dual('flow_matching',k,t).ssim
- return `<h3>只算两次速度，第二次选在哪里？</h3><div class="two"><div>${curtain('ode',a('flow_matching',2,s).target,src(m,n),'配对目标',solvers[m],true)}<p class="note">航天员同权重对照结果。</p></div>
+ return `<h3>只算两次速度，第二次选在哪里？</h3><div class="two"><div class="stage128">${curtain('ode',a('flow_matching',2,s).target,src(m,n),'配对目标',solvers[m],true)}<p class="note">航天员同权重对照结果。</p></div>
  <div>${tabs('solver',solvers)}${tabs('nfe',{2:'采样 2 步',20:'采样 20 步'})}${tabs('os',ab)}
  ${stats(keys(solvers).map(k=>[solvers[k],fmt(val(k,n))]))}
  <p class="note">双画风目标 SSIM / 三次独立训练均值。下方按欧拉、Heun、中点顺序显示。</p>
@@ -228,7 +228,7 @@ function color(){
 function vae(){
  const va=k=>sample(k,'one',1,S.vs),v=dual('cvae','one',1),w=dual('perceptual','one',1)
  return `<h3>增加感知损失，头盔上的白弧更清楚吗？</h3>
- <div class="two"><div>${curtain('vae',va('cvae').img,va('perceptual').img,'原 cVAE','加入特征与 Gram 损失',true)}</div><div>${tabs('vs',ab)}
+ <div class="two"><div class="stage128">${curtain('vae',va('cvae').img,va('perceptual').img,'原 cVAE','加入特征与 Gram 损失',true)}</div><div>${tabs('vs',ab)}
  ${stats([['原目标 SSIM',fmt(v.ssim)],['加入两项损失后',fmt(w.ssim)]])}
  ${bars(['原损失','加两项损失'],[v.ssim,w.ssim])}
  <p>训练时，VGG19 比较的是编码器看过目标图后的重建结果。生成时潜变量独立抽样，模型仍要猜出反光的位置，两种画风的平均目标 SSIM 反而下降。</p>

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>生成式图像风格迁移：七种生成范式的受控对比与失效分析</title>
+<title>生成式图像风格迁移：七种图像生成方法的对比与失真分析</title>
 <meta name="description" content="生成式图像风格迁移研究：比较七种生成模型配置与四种预训练方法，观察画风如何改变图像结构。">
 <link rel="icon" href="./assets/mark.svg"><link rel="stylesheet" href="./style.css">
 <link rel="preload" href="./assets/fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
@@ -17,37 +17,37 @@
 <main id="top">
 <section class="wrap cover columns">
 <div class="intro">
-<p class="byline"><span>01</span>　受控对比与失效分析</p>
+<p class="byline"><span>01</span>　对比与失真分析</p>
 <h1>生成式图像<br>风格迁移</h1>
-<p class="subtitle">七种生成范式的受控对比与失效分析</p>
+<p class="subtitle">七种图像生成方法的对比与失真分析</p>
 <p class="thesis">画家把水面的碎光连成一片，几笔就能交代湖上的风。模型把同样的笔触落在亭子上，却可能连通往石桥的栏杆也一起抹去。</p>
 <div id="findings"></div>
 </div>
 <figure id="heroArt" aria-label="拖动查看原图和画作"><noscript>请启用 JavaScript 查看交互图。</noscript></figure>
 </section>
 <section class="part" id="track-a"><div class="wrap">
-<div class="chapter"><div class="plate">FIG. 02　<span>受控对比</span></div><h2>只生成一步，七种模型的画面差多少？</h2><small>128 × 128</small></div>
+<div class="chapter"><div class="plate">FIG. 02　<span>同条件对比</span></div><h2>只生成一步，七种模型的画面差多少？</h2><small>128 × 128</small></div>
 <div id="compare"></div></div></section>
 <section class="part" id="steps"><div class="wrap">
 <div class="chapter"><div class="plate">FIG. 03　<span>采样步数</span></div><h2>MeanFlow 采样步数越高越好吗？</h2><small>MEANFLOW</small></div>
 <div id="spot"></div></div></section>
 <section class="part" id="trade"><div class="wrap">
-<div class="chapter"><div class="plate">FIG. 04　<span>推理耗时</span></div><h2>画质与推理耗时</h2><small>TRACK A</small></div>
+<div class="chapter"><div class="plate">FIG. 04　<span>推理耗时</span></div><h2>画质与推理耗时</h2><small>128 × 128 配对</small></div>
 <div id="pareto"></div></div></section>
 <section class="part" id="track-b"><div class="wrap">
 <div class="chapter"><div class="plate">FIG. 05　<span>人物失真</span></div><h2>多画三十步，还是同一个人吗？</h2><small>512 × 512</small></div>
 <div id="identity"></div></div></section>
 <section class="part" id="parameters"><div class="wrap">
-<div class="chapter"><div class="plate">FIG. 06　<span>参数变化</span></div><h2>重绘强度和文字引导各改变了什么？</h2><small>TRACK B</small></div>
+<div class="chapter"><div class="plate">FIG. 06　<span>参数变化</span></div><h2>重绘强度和文字引导各改变了什么？</h2><small>512 × 512 参数扫描</small></div>
 <div id="grid"></div></div></section>
 <section class="part" id="gallery"><div class="wrap">
 <div class="chapter"><div class="plate">FIG. 07　<span>风格展厅</span></div><h2>四张照片，五种画风</h2><small>512 × 512</small></div>
 <div id="galleryBody"></div></div></section>
 <section class="part" id="extensions"><div class="wrap">
-<div class="chapter"><div class="plate">FIG. 08–11　<span>扩展实验</span></div><h2>换一种做法，画面就更好吗？</h2><small>SECTION 09</small></div>
+<div class="chapter"><div class="plate">FIG. 08–11　<span>改进对照</span></div><h2>换一种做法，画面就更好吗？</h2><small>五组改进对照</small></div>
 <div id="extNav"></div><div id="ext"></div></div></section>
 </main>
-<footer class="wrap"><div><strong>生成式图像风格迁移：七种生成范式的受控对比与失效分析</strong><p id="audit"></p></div>
+<footer class="wrap"><div><strong>生成式图像风格迁移：七种图像生成方法的对比与失真分析</strong><p id="audit"></p></div>
 <div class="links"><a href="./assets/report.pdf">报告 PDF</a><a href="./data/manifest.json" download>实验数据</a><a href="./assets/HW2-code.zip" download>实验源码</a><a href="#top">回到页首 ↑</a></div></footer>
 <dialog id="zoom" aria-label="作品大图"><button aria-label="关闭大图">×</button><img alt=""><p></p></dialog>
 </body></html>

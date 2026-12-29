@@ -336,7 +336,7 @@ async function init(){
  for(const k of keys(areas))render(k)
  matchMedia('(max-width:680px)').addEventListener('change',()=>render('spot'))
  setPt(1)
- $('#audit').textContent=`${D.device.GPU}　/　种子 ${D.audit.seeds.join(' / ')}　/　${D.assetCount} 张实验图`
+ $('#audit').textContent=`${D.device.GPU}　/　${D.assetCount} 张实验图`
  if(location.hash&&document.getElementById(location.hash.slice(1)))document.getElementById(location.hash.slice(1)).scrollIntoView({behavior:'instant'})
  scrollNav()
 }
